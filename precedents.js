@@ -256,22 +256,94 @@ function showHorizonChoices(selection) {
   updateHorizonChoices();
 }
 
-function renderCalibration() {
-  const selected = report.horizons.find((item) => String(item.seconds) === calibrationHorizon.value);
-  const bands = byId("precedent-bands");
-  if (!selected) return;
-  const rows = selected.calibration.map((band) => {
-    const row = el("div", null, "precedent-band");
-    row.append(el("strong", `${band.from}–${band.to}% price band`),
-      el("span", `${numbers.format(band.mean_price)}% avg. Yes price`),
-      el("span", `${band.yes_count}/${band.count} resolved Yes (${numbers.format(band.yes_won)}%)`),
-      el("span", `${band.count} markets · ${band.events} events`, "muted"));
-    return row;
+function calibrationBands(cases, seconds, side) {
+  return [0, 20, 40, 60, 80].map((low) => {
+    const rows = cases.flatMap((item) => {
+      const quote = item.prices?.[String(seconds)];
+      if (!Number.isFinite(quote?.price)) return [];
+      const price = Math.round(1e10 * (side === "no" ? 1 - quote.price : quote.price)) / 1e8;
+      if (price < low || (price >= low + 20 && !(low === 80 && price === 100))) return [];
+      return [{event: item.event, price, won: side === "no" ? 1 - item.outcome : item.outcome}];
+    });
+    return {low, count: rows.length, events: new Set(rows.map((row) => row.event)).size,
+      wins: rows.reduce((sum, row) => sum + row.won, 0),
+      mean: rows.length ? rows.reduce((sum, row) => sum + row.price, 0) / rows.length : null};
   });
-  if (Number.isFinite(selected.brier_skill)) {
-    rows.unshift(el("p", signed.format(selected.brier_skill) + "% Brier skill vs 50%", "muted precedent-brier"));
+}
+
+function bandLabel(low) {
+  return `${low}–${low < 80 ? "<" : ""}${low + 20}%`;
+}
+
+function setupCalibration(reset) {
+  const side = byId("precedent-calibration-side");
+  const band = byId("precedent-calibration-band");
+  const context = report.target.context || {};
+  if (reset || !band.options.length) {
+    side.value = "yes";
+    band.replaceChildren(...[0, 20, 40, 60, 80].map((low) => new Option(bandLabel(low), low)));
+    const price = context.prices?.yes;
+    band.value = Number.isFinite(price) ? Math.min(80, Math.floor(price * 100 / 20) * 20) : 40;
   }
-  bands.replaceChildren(...rows);
+  const previous = calibrationHorizon.value;
+  calibrationHorizon.replaceChildren(...report.horizons.map(({seconds}) => new Option(horizonLabel(seconds), seconds)));
+  if (!reset && report.horizons.some(({seconds}) => String(seconds) === previous)) {
+    calibrationHorizon.value = previous;
+  } else if (context.state === "open" && context.scheduled_end && report.horizons.length) {
+    const remaining = Math.max(0, context.scheduled_end - Date.now() / 1000);
+    calibrationHorizon.value = report.horizons.reduce((best, row) =>
+      Math.abs(row.seconds - remaining) < Math.abs(best.seconds - remaining) ? row : best).seconds;
+  }
+  renderCalibration();
+}
+
+function renderCalibration() {
+  const side = byId("precedent-calibration-side").value;
+  const label = side === "no" ? "No" : "Yes";
+  const price = report.target.context?.prices?.[side];
+  byId("precedent-current-price").textContent = report.target.context?.state === "open" && Number.isFinite(price)
+    ? `Current indicative ${label} probability: ${numbers.format(price * 100)}%. Compare it with historical prices at the horizon below.`
+    : `Compare historical ${label} probabilities with the final outcomes.`;
+  const answer = byId("precedent-calibration-answer");
+  const selected = report.horizons.find((item) => String(item.seconds) === calibrationHorizon.value);
+  if (!selected) {
+    answer.replaceChildren(el("p", "No historical horizons available for this sample."));
+    byId("precedent-bands").replaceChildren();
+    return;
+  }
+  const bands = calibrationBands(report.cases, selected.seconds, side);
+  const band = bands.find((item) => String(item.low) === byId("precedent-calibration-band").value);
+  const intro = `At ${horizonLabel(selected.seconds)} before official resolution, with ${label} priced at ${bandLabel(band.low)}:`;
+  if (!band.count) {
+    answer.replaceChildren(el("p", intro), el("strong", "No comparable prices in this range."),
+      el("p", "Try another probability, horizon or Broader scope. Missing quotes are excluded.", "muted"));
+  } else {
+    const rate = 100 * band.wins / band.count;
+    const gap = rate - band.mean;
+    answer.replaceChildren(el("p", intro),
+      el("strong", `${label} won ${band.wins} of ${band.count} markets (${numbers.format(rate)}%).`, "calibration-result"),
+      el("p", `Average historical probability: ${numbers.format(band.mean)}% · Observed frequency: ${signed.format(gap)} points versus that price.`),
+      el("p", `${band.count} markets across ${band.events} events · ${selected.count}/${report.cases.length} markets have a quote at this horizon.`, "muted"),
+      el("p", band.count < 5 || band.events < 3
+        ? "Very small sample — too little evidence to judge reliability."
+        : "Small comparison sample — differences can arise by chance and markets in the same event may be related.", "muted"));
+    if (band.wins === 0 || band.wins === band.count) {
+      answer.append(el("p", "Only one final outcome is represented in this range; this does not establish reliability.", "muted"));
+    }
+  }
+  byId("precedent-bands").replaceChildren(...bands.map((item) => {
+    const row = el("button", null, "precedent-band");
+    row.type = "button";
+    row.setAttribute("aria-pressed", String(item.low === band.low));
+    row.append(el("strong", bandLabel(item.low)), el("span", item.count
+      ? `${label} won ${item.wins}/${item.count} (${numbers.format(100 * item.wins / item.count)}%) · ${numbers.format(item.mean)}% avg. price · ${item.events} events`
+      : "No comparable prices"));
+    row.addEventListener("click", () => {
+      byId("precedent-calibration-band").value = item.low;
+      renderCalibration();
+    });
+    return row;
+  }));
 }
 
 function syncScope(scope) {
@@ -353,12 +425,7 @@ function renderReport(focus) {
   matrixHorizons = preserved.length ? preserved : defaults;
   horizonToggle.hidden = !report.extra_horizons?.length && report.horizons.length <= defaults.length;
   renderMatrix();
-  const calibrated = report.horizons.filter((row) => Number.isFinite(row.brier_skill));
-  byId("precedent-calibration").hidden = !calibrated.length;
-  const previousCalibration = calibrationHorizon.value;
-  calibrationHorizon.replaceChildren(...calibrated.map(({seconds}) => new Option(horizonLabel(seconds), seconds)));
-  if (calibrated.some(({seconds}) => String(seconds) === previousCalibration)) calibrationHorizon.value = previousCalibration;
-  renderCalibration();
+  setupCalibration(focus);
   const coverage = [];
   if (report.truncated) coverage.push(`Sample capped by search coverage. ${report.cases.length} of ${report.matched} eligible markets shown.`);
   if (report.other_duration) coverage.push(`${report.other_duration} markets excluded because their durations differ substantially.`);
@@ -434,6 +501,14 @@ function route() {
 }
 
 calibrationHorizon.addEventListener("change", renderCalibration);
+byId("precedent-calibration-band").addEventListener("change", renderCalibration);
+byId("precedent-calibration-side").addEventListener("change", () => {
+  const price = report.target.context?.prices?.[byId("precedent-calibration-side").value];
+  if (report.target.context?.state === "open" && Number.isFinite(price)) {
+    byId("precedent-calibration-band").value = Math.min(80, Math.floor(price * 100 / 20) * 20);
+  }
+  renderCalibration();
+});
 horizonToggle.addEventListener("click", async () => {
   const message = byId("precedent-horizon-status");
   message.hidden = true;

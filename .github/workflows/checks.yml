@@ -14,6 +14,7 @@ jobs:
         with:
           node-version: '22'
       - run: python -m unittest discover -s tests
+      - run: node tests/test_precedent_ui.js
       - run: for file in *.js; do node --check "$file" || exit; done
       - run: npm ci --prefix trading --ignore-scripts
       - run: node --test trading/test-client.js

@@ -803,3 +803,14 @@ button.chart-trade-row:is(:hover, :focus-visible) { background: #26324b; outline
 .contribution-rankings li { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .contribution-rankings li button { min-width: 0; border-inline-start: 3px solid var(--contribution-color); padding-inline-start: 7px; }
 .contribution-rankings strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+#precedent-calibration { margin-bottom: 28px; padding: 20px; border: 1px solid var(--border); border-radius: 12px; }
+.calibration-controls { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 16px 0; }
+.calibration-controls label { display: grid; gap: 6px; font-size: .9rem; max-width: 100%; }
+.calibration-controls select { max-width: 100%; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: inherit; font: inherit; }
+.calibration-answer { padding: 16px; background: var(--surface); border-radius: 9px; }
+.calibration-answer p { margin: 0 0 10px; }
+.calibration-answer p:last-child { margin-bottom: 0; }
+.calibration-result { display: block; font-size: 1.35rem; margin-bottom: 12px; }
+.calibration-method { font-size: .9rem; line-height: 1.5; }
+#precedent-bands button { color: inherit; text-align: left; font: inherit; border: 1px solid var(--border); cursor: pointer; }
+#precedent-bands button[aria-pressed="true"] { border-color: currentColor; }

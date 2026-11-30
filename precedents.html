@@ -59,6 +59,18 @@
       <dl id="precedent-market-context" class="precedent-market-context" aria-label="Selected market details"></dl>
       <div id="precedent-verdict" class="precedent-verdict" role="status" hidden></div>
       <div id="precedent-details" hidden>
+        <section id="precedent-calibration" aria-labelledby="precedent-calibration-title">
+          <h2 id="precedent-calibration-title">How often did similar markets resolve this way?</h2>
+          <p id="precedent-current-price" class="muted"></p>
+          <div class="calibration-controls">
+            <label>Outcome <select id="precedent-calibration-side"><option value="yes">Yes</option><option value="no">No</option></select></label>
+            <label>Historical probability <select id="precedent-calibration-band"></select></label>
+            <label>Before official resolution <select id="precedent-calibration-horizon"></select></label>
+          </div>
+          <div id="precedent-calibration-answer" class="calibration-answer" role="status" aria-live="polite"></div>
+          <p class="muted calibration-method">Horizons count back from official Polymarket resolution. The result may already have been public. These are observed frequencies in the comparison sample, not a new probability forecast.</p>
+          <details><summary>Compare other probabilities</summary><div id="precedent-bands"></div></details>
+        </section>
         <div class="section-heading">
           <div>
             <h2 id="precedent-cases-title">Past market accuracy</h2>
@@ -79,19 +91,7 @@
             <tbody id="precedent-rows"></tbody>
           </table>
         </div>
-        <section id="precedent-calibration" aria-labelledby="precedent-calibration-title" hidden>
-          <div class="section-heading">
-            <div class="calibration-heading">
-              <h2 id="precedent-calibration-title">Price calibration</h2>
-              <div class="info-control">
-                <button type="button" class="info-trigger" data-info-trigger aria-label="How to read price calibration" aria-expanded="false" aria-controls="calibration-help">ⓘ</button>
-                <p class="info-bubble" id="calibration-help" hidden>At the selected horizon, markets are grouped by their historical Yes price. Compare each group’s average Yes price with how often Yes actually won. Brier skill measures the relative change in squared forecast error versus always predicting 50%. Small samples can show large gaps by chance.</p>
-              </div>
-            </div>
-            <select id="precedent-calibration-horizon" aria-label="Calibration horizon"></select>
-          </div>
-          <div id="precedent-bands"></div>
-        </section>
+
       </div>
       <p id="precedent-coverage" class="muted"></p>
     </section>
