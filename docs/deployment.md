@@ -11,7 +11,7 @@ The dashboard runs as the `polymarket-dashboard.service` systemd unit, behind an
 
 ## Stage and release
 
-1. Run the tests and syntax checks in [AGENTS.md](../AGENTS.md). Export the affected runtime files from the target commit into a staging directory. Leave tests and repository metadata out of the live app directory.
+1. Run the tests and syntax checks in [AGENTS.md](../AGENTS.md). Export the affected runtime files from the target commit into a staging directory. Keep the `web/`, `schemas/`, and `trading/` paths intact when exporting runtime files. Leave tests and repository metadata out of the live app directory.
 2. Preserve the hosted `data-review-enabled` attribute on any dashboard HTML pages that already have it. Keep watchlist SQLite data, the VAPID key, and service configuration outside the release update. The private review worker is a separate systemd service. See the [README](../README.md#hosted-review-worker) if the release changes its code or configuration.
 3. Save a timestamped backup of the live files being replaced and record its path. For newly introduced files, record that they were absent so they can be removed in a rollback. Use the existing staging and backup directories if the host provides them.
 4. Install the staged files and restart the dashboard with `sudo systemctl restart polymarket-dashboard`. Allow the listener time to come up, then check `systemctl is-active polymarket-dashboard`. Use the port from `ExecStart` for local HTTP checks.

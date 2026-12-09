@@ -13,12 +13,12 @@ Polyboard is a Polymarket portfolio dashboard. It uses a Python standard-library
 | Area | Entry points |
 | --- | --- |
 | HTTP routes, static assets, and portfolio reads | `server.py` |
-| Positions and portfolio UI | `index.html`, `app.js`, `dashboard-widgets.js`, `dashboard-settings.js`, `charts.js`, `position-contributions.js` |
-| Trade history and summaries | `trades.html`, `trades.js`, `trade_summary.py` |
-| Market search and live suggestions | `markets.html`, `markets.js`, `markets.css`, `market_catalog.py` |
-| Market discovery and precedents | `market_discovery.py`, `precedents.py`, `precedents.js` |
-| Holder analysis | `holders.py`, `holders.js`, `holders.html` |
-| Watchlist and push alerts | `watchlist.py`, `watchlist.js`, `watchlist-sw.js` |
+| Positions and portfolio UI | `web/index.html`, `web/app.js`, `web/dashboard-widgets.js`, `web/dashboard-settings.js`, `web/charts.js`, `web/position-contributions.js` |
+| Trade history and summaries | `web/trades.html`, `web/trades.js`, `trade_summary.py` |
+| Market search and live suggestions | `web/markets.html`, `web/markets.js`, `web/markets.css`, `market_catalog.py` |
+| Market discovery and precedents | `market_discovery.py`, `precedents.py`, `web/precedents.js` |
+| Holder analysis | `holders.py`, `web/holders.js`, `web/holders.html` |
+| Watchlist and push alerts | `watchlist.py`, `web/watchlist.js`, `web/watchlist-sw.js` |
 | Public exports and private Codex reviews | `public_api.py`, `review_server.py` |
 
 Reuse `http_reads.py` and `read_cache.py` for shared upstream reads and caching. If adding a public static asset, check the route map in `server.py`; HTML responses rewrite local asset links to include a content version. Watchlists persist in SQLite and browser push uses a persistent VAPID key. Preserve existing stored data and API consumers when changing these features.
@@ -28,7 +28,7 @@ Reuse `http_reads.py` and `read_cache.py` for shared upstream reads and caching.
 ```sh
 python3 server.py
 python3 -m unittest discover -s tests
-for file in *.js; do node --check "$file" || exit; done
+for file in web/*.js; do node --check "$file" || exit; done
 ```
 
 The default local URL is `http://127.0.0.1:8765`. CI runs the test suite and JavaScript syntax checks with Python 3.12 and Node.js 22. For every feature, run the checks, push the completed change to GitHub, then deploy it to production using the [runbook](docs/deployment.md). Verify the live feature and record the deployed commit. Follow any release instructions given in the current request.

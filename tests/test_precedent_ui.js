@@ -22,7 +22,7 @@ const byId = (id) => {
   if (!elements.has(id)) elements.set(id, new Element());
   return elements.get(id);
 };
-const source = fs.readFileSync(require("node:path").join(__dirname, "../precedents.js"), "utf8");
+const source = fs.readFileSync(require("node:path").join(__dirname, "../web/precedents.js"), "utf8");
 const context = vm.createContext({
   byId, Date, Number, Math, Set,
   numbers: new Intl.NumberFormat("en-US", {maximumFractionDigits: 1}),

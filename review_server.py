@@ -540,7 +540,7 @@ def analyze(data, progress, mode):
     schema, prompt = ANALYSIS[mode]
     with tempfile.TemporaryDirectory(prefix="polymarket-review-") as directory:
         output = Path(directory) / "review.json"
-        schema_path = ROOT / schema
+        schema_path = ROOT / "schemas" / schema
         if mode in ("risk", "discovery"):
             constrained = json.loads(schema_path.read_text())
             if mode == "risk":

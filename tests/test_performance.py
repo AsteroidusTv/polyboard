@@ -57,7 +57,7 @@ class ReadCacheTests(unittest.TestCase):
         html = b'<link href="/style.css"><script src="/watchlist-sw.js"></script><script src="/app.js"></script>'
         revised = server.version_links(html)
         for path in ("style.css", "app.js"):
-            _, digest = server.static_file(path)
+            _, digest = server.static_file(server.FILES[f"/{path}"][0])
             self.assertIn(f'"/{path}?v={digest}"'.encode(), revised)
         self.assertIn(b'"/watchlist-sw.js"', revised)
 

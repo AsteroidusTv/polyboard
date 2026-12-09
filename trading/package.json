@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild order-ticket.js --bundle --format=esm --platform=browser --target=es2022 --minify --legal-comments=inline --banner:js='/*! Polyboard order ticket. Notices: /order-ticket-licenses.txt */' --outfile=../order-ticket.js"
+    "build": "esbuild order-ticket.js --bundle --format=esm --platform=browser --target=es2022 --minify --legal-comments=inline --banner:js='/*! Polyboard order ticket. Notices: /order-ticket-licenses.txt */' --outfile=../web/order-ticket.js"
   },
   "dependencies": {
     "@polymarket/client": "0.20.1"

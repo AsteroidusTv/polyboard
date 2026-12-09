@@ -15,7 +15,7 @@ jobs:
           node-version: '22'
       - run: python -m unittest discover -s tests
       - run: node tests/test_precedent_ui.js
-      - run: for file in *.js; do node --check "$file" || exit; done
+      - run: for file in web/*.js; do node --check "$file" || exit; done
       - run: npm ci --prefix trading --ignore-scripts
       - run: node --test trading/test-client.js
-      - run: npm run --prefix trading build && git diff --exit-code -- order-ticket.js
+      - run: npm run --prefix trading build && git diff --exit-code -- web/order-ticket.js
