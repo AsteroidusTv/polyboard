@@ -1,12 +1,26 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { Download } from "lucide-react";
+import { Download, RotateCcw } from "lucide-react";
 import { api, type PortfolioResponse } from "../lib/api";
 import { fmtCents, fmtSignedUsd, fmtUsd } from "../lib/quant";
 
 interface PortfolioPageProps {
   wallet: string;
+}
+
+function marketImpliedYesPct(res: PortfolioResponse): Record<string, number> {
+  const defaults: Record<string, number> = {};
+  for (const ev of res.event_exposure) {
+    const pos = res.open_positions.find((p) => p.event_slug === ev.event_slug && p.current_price != null);
+    if (pos && pos.current_price != null) {
+      const yesProb = pos.outcome.toLowerCase() === "no" ? 1 - pos.current_price : pos.current_price;
+      defaults[ev.event_slug] = Math.round(Math.max(0, Math.min(1, yesProb)) * 100);
+    } else {
+      defaults[ev.event_slug] = 50;
+    }
+  }
+  return defaults;
 }
 
 export function PortfolioPage({ wallet }: PortfolioPageProps) {
@@ -15,6 +29,7 @@ export function PortfolioPage({ wallet }: PortfolioPageProps) {
   const [error, setError] = useState<string | null>(null);
   const [tradeFilter, setTradeFilter] = useState<"ALL" | "BUY" | "SELL" | "REDEEM">("ALL");
   const [eventProbs, setEventProbs] = useState<Record<string, number>>({});
+  const [marketProbs, setMarketProbs] = useState<Record<string, number>>({});
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -30,9 +45,9 @@ export function PortfolioPage({ wallet }: PortfolioPageProps) {
       .then((res) => {
         if (!active) return;
         setData(res);
-        const defaults: Record<string, number> = {};
-        for (const ev of res.event_exposure) defaults[ev.event_slug] = 50;
-        setEventProbs(defaults);
+        const implied = marketImpliedYesPct(res);
+        setMarketProbs(implied);
+        setEventProbs(implied);
       })
       .catch((e) => {
         if (active) setError(e instanceof Error ? e.message : "Failed to load portfolio");
@@ -172,31 +187,60 @@ export function PortfolioPage({ wallet }: PortfolioPageProps) {
             <div className="panel">
               <div className="panel-header">
                 <h2 className="panel-title">Scenario Stress Simulator</h2>
-                {scenarioEv && (
-                  <span className={`badge ${scenarioEv.expectedPnl >= 0 ? "badge-low" : "badge-high"}`}>
-                    Est. {fmtSignedUsd(scenarioEv.expectedPnl)}
-                  </span>
-                )}
+                <div className="toolbar-group">
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ padding: "2px 7px", fontSize: 10 }}
+                    onClick={() => setEventProbs({ ...marketProbs })}
+                    title="Reset all sliders to live market implied odds"
+                  >
+                    <RotateCcw size={10} /> Reset
+                  </button>
+                  {scenarioEv && (
+                    <span className={`badge ${scenarioEv.expectedPnl >= 0 ? "badge-low" : "badge-high"}`}>
+                      Est. {fmtSignedUsd(scenarioEv.expectedPnl)}
+                    </span>
+                  )}
+                </div>
               </div>
               <div className="panel-body" style={{ maxHeight: 280, overflowY: "auto" }}>
-                {data.event_exposure.slice(0, 8).map((ev) => (
-                  <div key={ev.event_slug} style={{ marginBottom: 10 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, marginBottom: 2 }}>
-                      <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "75%" }}>
-                        {ev.title || ev.event_slug}
-                      </span>
-                      <span className="mono">{eventProbs[ev.event_slug] ?? 50}% YES</span>
+                {data.event_exposure.slice(0, 8).map((ev) => {
+                  const mktVal = marketProbs[ev.event_slug] ?? 50;
+                  const val = eventProbs[ev.event_slug] ?? mktVal;
+                  const setVal = (next: number) => setEventProbs((prev) => ({ ...prev, [ev.event_slug]: next }));
+                  return (
+                    <div key={ev.event_slug} className="sim-row">
+                      <div className="sim-header">
+                        <span className="sim-title" title={ev.title || ev.event_slug}>
+                          {ev.title || ev.event_slug}
+                        </span>
+                        <div className="sim-controls">
+                          <button type="button" className={`sim-snap${val === 0 ? " active" : ""}`} onClick={() => setVal(0)}>
+                            0%
+                          </button>
+                          <button type="button" className={`sim-snap${val === mktVal ? " active" : ""}`} onClick={() => setVal(mktVal)}>
+                            Mkt
+                          </button>
+                          <button type="button" className={`sim-snap${val === 100 ? " active" : ""}`} onClick={() => setVal(100)}>
+                            100%
+                          </button>
+                          <span className="mono sim-readout">{val}% YES</span>
+                        </div>
+                      </div>
+                      <input
+                        type="range"
+                        className="terminal-slider"
+                        min={0}
+                        max={100}
+                        value={val}
+                        style={{ "--pct": `${val}%` } as CSSProperties}
+                        onChange={(e) => setVal(Number(e.target.value))}
+                        aria-label={`${ev.title || ev.event_slug} probability`}
+                      />
                     </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={eventProbs[ev.event_slug] ?? 50}
-                      onChange={(e) => setEventProbs((prev) => ({ ...prev, [ev.event_slug]: Number(e.target.value) }))}
-                      style={{ width: "100%" }}
-                    />
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>
