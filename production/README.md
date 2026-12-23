@@ -14,11 +14,13 @@ The production server polls the public `main` branch every 90 seconds via `polyb
 
 ### 1. Prepare the release layout
 
-Point `polymarket-dashboard.service` (and `polymarket-review.service`, if enabled) at the `current` symlink (for example `/opt/polyboard/current`), keeping persistent state (`POLYMARKET_WATCHLIST_DIR`, VAPID keys, `REVIEW_KEY_DIGEST_FILE`, `STATE_DIRECTORY`) outside the release directory:
+`polymarket-dashboard.service` already uses `WorkingDirectory=/home/achille/apps/polyboard/app` and `StateDirectory=polymarket-dashboard` (so persistent SQLite/VAPID state stays outside the release directory). Convert `/home/achille/apps/polyboard/app` into a symlink pointing to an initial release:
 
 ```sh
-sudo install -d -o polyboard -g polyboard /opt/polyboard/releases
-# Seed initial release from the existing live directory, then point /opt/polyboard/current -> /opt/polyboard/releases/initial
+mkdir -p /home/achille/apps/polyboard/releases
+mv /home/achille/apps/polyboard/app /home/achille/apps/polyboard/releases/initial
+ln -s /home/achille/apps/polyboard/releases/initial /home/achille/apps/polyboard/app
+sudo systemctl restart polymarket-dashboard.service
 ```
 
 ### 2. Install `publish.py` and systemd units
@@ -32,33 +34,27 @@ sudo install -m 0644 production/polyboard-update.service /etc/systemd/system/pol
 sudo install -m 0644 production/polyboard-update.timer /etc/systemd/system/polyboard-update.timer
 ```
 
-Adjust `User=` and `Group=` in `/etc/systemd/system/polyboard-update.service` to match the non-root service account on your server.
+### 3. Optional overrides (`/etc/polyboard/deploy.env`)
 
-### 3. Configure `/etc/polyboard/deploy.env`
-
-Create `/etc/polyboard/deploy.env` to override any defaults that differ on your server:
+Defaults match `serv.theserver.life` (`achille:achille`, `/home/achille/apps/polyboard/app`, `polymarket-dashboard.service`, `http://127.0.0.1:4312`). Create `/etc/polyboard/deploy.env` only if you want to add a public HTTPS smoke check or enable a separate review worker service:
 
 ```sh
-POLYBOARD_APP_ROOT=/opt/polyboard
-POLYBOARD_LIVE_DIR=/opt/polyboard/current
-POLYBOARD_RELEASES_DIR=/opt/polyboard/releases
-POLYBOARD_DASHBOARD_SERVICE=polymarket-dashboard.service
-POLYBOARD_REVIEW_SERVICE=polymarket-review.service
-POLYBOARD_DASHBOARD_URL=http://127.0.0.1:8765
-POLYBOARD_REVIEW_URL=http://127.0.0.1:4313
 # Optional public HTTPS smoke check:
 # POLYBOARD_PUBLIC_URL=https://polyboard.example.com
+# Optional hosted review worker:
+# POLYBOARD_REVIEW_SERVICE=polymarket-review.service
+# POLYBOARD_REVIEW_URL=http://127.0.0.1:4313
 ```
-
-Leave `POLYBOARD_REVIEW_SERVICE=` empty if the hosted review worker is not installed on the server.
 
 ### 4. Grant minimal sudoers permissions
 
-Create `/etc/sudoers.d/polyboard-deploy` (with `visudo -f /etc/sudoers.d/polyboard-deploy`) allowing the deploy user to restart only the Polyboard units without a password:
+Create `/etc/sudoers.d/polyboard-deploy` (with `visudo -f /etc/sudoers.d/polyboard-deploy`) allowing `achille` to restart only `polymarket-dashboard.service` without a password:
 
 ```sudoers
-polyboard ALL=(root) NOPASSWD: /usr/bin/systemctl restart polymarket-dashboard.service, /usr/bin/systemctl restart polymarket-review.service
+achille ALL=(root) NOPASSWD: /usr/bin/systemctl restart polymarket-dashboard.service
 ```
+
+(Add `, /usr/bin/systemctl restart polymarket-review.service` if you enable the review worker.)
 
 ### 5. Enable the timer
 

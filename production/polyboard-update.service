@@ -5,10 +5,10 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-User=polyboard
-Group=polyboard
+User=achille
+Group=achille
 UMask=0077
-WorkingDirectory=/opt/polyboard
+WorkingDirectory=/home/achille/apps/polyboard
 EnvironmentFile=-/etc/polyboard/deploy.env
 ExecStart=/usr/bin/python3 -I /usr/local/lib/polyboard-deploy/publish.py
 TimeoutStartSec=5min

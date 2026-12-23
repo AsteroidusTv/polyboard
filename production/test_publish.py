@@ -149,7 +149,7 @@ class PublishTests(unittest.TestCase):
 
     def test_healthy_checks_dashboard_and_review_worker(self):
         with (
-            patch.object(publish, "services", return_value=["polymarket-dashboard.service", "polymarket-review.service"]),
+            patch.object(publish, "REVIEW_SERVICE", "polymarket-review.service"),
             patch.object(publish, "service_active", return_value=True),
             patch.object(
                 publish,
@@ -167,6 +167,22 @@ class PublishTests(unittest.TestCase):
             patch.object(publish, "PUBLIC_URL", ""),
         ):
             self.assertTrue(publish.healthy(expect_review_attr=True))
+
+    def test_healthy_dashboard_only_when_review_service_disabled(self):
+        with (
+            patch.object(publish, "REVIEW_SERVICE", ""),
+            patch.object(publish, "service_active", return_value=True),
+            patch.object(
+                publish,
+                "fetch",
+                side_effect=[
+                    b'<body><main class="portfolio-page"></main></body>',
+                    b'<div id="catalog-suggestion-list"></div>',
+                ],
+            ),
+            patch.object(publish, "PUBLIC_URL", ""),
+        ):
+            self.assertTrue(publish.healthy(expect_review_attr=False))
 
     def test_prune_releases_keeps_recent_and_protected(self):
         with tempfile.TemporaryDirectory() as d:

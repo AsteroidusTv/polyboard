@@ -16,14 +16,14 @@ REQUIRED_JOB = os.environ.get("POLYBOARD_REQUIRED_JOB", "checks")
 REMOTE = "https://github.com/" + REPO + ".git"
 API = "https://api.github.com/repos/" + REPO + "/actions"
 
-APP_ROOT = Path(os.environ.get("POLYBOARD_APP_ROOT", "/opt/polyboard"))
-LIVE = Path(os.environ.get("POLYBOARD_LIVE_DIR", str(APP_ROOT / "current")))
+APP_ROOT = Path(os.environ.get("POLYBOARD_APP_ROOT", "/home/achille/apps/polyboard"))
+LIVE = Path(os.environ.get("POLYBOARD_LIVE_DIR", str(APP_ROOT / "app")))
 RELEASES = Path(os.environ.get("POLYBOARD_RELEASES_DIR", str(APP_ROOT / "releases")))
 LOCK_FILE = Path(os.environ.get("POLYBOARD_LOCK_FILE", str(RELEASES / "publish.lock")))
 
 DASHBOARD_SERVICE = os.environ.get("POLYBOARD_DASHBOARD_SERVICE", "polymarket-dashboard.service")
-REVIEW_SERVICE = os.environ.get("POLYBOARD_REVIEW_SERVICE", "polymarket-review.service")
-DASHBOARD_URL = os.environ.get("POLYBOARD_DASHBOARD_URL", "http://127.0.0.1:8765").rstrip("/")
+REVIEW_SERVICE = os.environ.get("POLYBOARD_REVIEW_SERVICE", "")
+DASHBOARD_URL = os.environ.get("POLYBOARD_DASHBOARD_URL", "http://127.0.0.1:4312").rstrip("/")
 REVIEW_URL = os.environ.get("POLYBOARD_REVIEW_URL", "http://127.0.0.1:4313").rstrip("/")
 PUBLIC_URL = os.environ.get("POLYBOARD_PUBLIC_URL", "").rstrip("/")
 RETAIN_RELEASES = int(os.environ.get("POLYBOARD_RETAIN_RELEASES", "4"))
@@ -96,11 +96,13 @@ def current_release(live=None):
 
 
 def review_enabled_pages(live_dir):
-    web_dir = Path(live_dir) / "web"
+    live = Path(live_dir)
+    web_dir = live / "web"
+    search_dir = web_dir if web_dir.is_dir() else live
     enabled = set()
-    if not web_dir.is_dir():
+    if not search_dir.is_dir():
         return enabled
-    for page in web_dir.glob("*.html"):
+    for page in search_dir.glob("*.html"):
         if b"data-review-enabled" in page.read_bytes():
             enabled.add(page.name)
     return enabled
