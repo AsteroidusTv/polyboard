@@ -1,8 +1,15 @@
 name: Dashboard checks
 
-on: [push, pull_request]
+on:
+  workflow_dispatch:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
 
 jobs:
+  # Automated deployment requires the push workflow and its checks job to succeed.
   checks:
     runs-on: ubuntu-latest
     steps:
@@ -14,6 +21,7 @@ jobs:
         with:
           node-version: '22'
       - run: python -m unittest discover -s tests
+      - run: python -B -m unittest discover -s production -p 'test_*.py'
       - run: node tests/test_precedent_ui.js
       - run: for file in web/*.js; do node --check "$file" || exit; done
       - run: npm ci --prefix trading --ignore-scripts

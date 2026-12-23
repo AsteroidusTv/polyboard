@@ -1,8 +1,23 @@
 # Deploy Polyboard
 
-The dashboard runs as the `polymarket-dashboard.service` systemd unit, behind an HTTPS reverse proxy. Production uses a file-based release directory. Merging to GitHub does not deploy it.
+The dashboard runs as the `polymarket-dashboard.service` systemd unit (with the optional `polymarket-review.service` worker for `review_server.py`), behind an HTTPS reverse proxy.
 
-## Access and baseline
+## Automated deployment
+
+Production can auto-deploy verified `main` commits via a pull-based `systemd` timer (`polyboard-update.timer` + `production/publish.py`), matching the RecyTech Shop deployment architecture:
+
+- Polls `refs/heads/main` every 90 seconds.
+- Deploys only after the `push`-triggered `.github/workflows/checks.yml` workflow and its `checks` job succeed for that commit SHA.
+- Exports runtime files (`*.py`, `web/`, `schemas/`, `trading/`), preserves `data-review-enabled` on hosted HTML pages, swaps the `current` release symlink atomically, restarts both services, and runs local (and optional public HTTPS) smoke checks.
+- Marks failed releases `FAILED` and automatically rolls back to the previous release.
+
+See [production/README.md](../production/README.md) for server installation, `/etc/polyboard/deploy.env` configuration, sudoers setup, and timer operations.
+
+## Manual deployment and recovery
+
+If automated deployment is paused or unavailable, use the manual SSH runbook below.
+
+### Access and baseline
 
 - Use the server's Tailscale hostname or private IP for SSH from Codex Cloud. The public HTTPS hostname may resolve to an address the Tailscale TCP proxy cannot route. Check the Cloud Environment Runtime skill for the configured TCP forwarding method.
 - Obtain the SSH login, trusted host fingerprint, and access through the operator's approved channel. A new chat may need its own authorized SSH identity. Keep keys and other credentials outside the repository.

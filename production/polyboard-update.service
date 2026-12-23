@@ -1,0 +1,15 @@
+[Unit]
+Description=Polyboard - publish tested main revision
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=polyboard
+Group=polyboard
+UMask=0077
+WorkingDirectory=/opt/polyboard
+EnvironmentFile=-/etc/polyboard/deploy.env
+ExecStart=/usr/bin/python3 -I /usr/local/lib/polyboard-deploy/publish.py
+TimeoutStartSec=5min
+PrivateTmp=true
