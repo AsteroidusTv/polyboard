@@ -3,7 +3,14 @@ __pycache__/
 .venv/
 .env
 .env.*
+!v2/.env.example
 *.pem
 *.sqlite3*
 
 node_modules/
+v2/backend/.venv/
+v2/backend/.pytest_cache/
+v2/backend/data/
+*.egg-info/
+v2/frontend/node_modules/
+v2/frontend/dist/
