@@ -96,7 +96,7 @@ async def list_markets(
         if q.strip():
             events = await poly.search_gamma(q.strip(), limit=40)
         else:
-            events = await poly.fetch_open_events(limit=80)
+            events = await poly.fetch_open_events(limit=60)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Polymarket upstream unavailable: {exc}") from exc
     rows = _flatten_events(events)

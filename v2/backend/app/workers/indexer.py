@@ -32,7 +32,7 @@ def _parse_ts(raw: str | None) -> datetime | None:
 
 
 async def sync_once(poly: PolymarketClient, database_url: str, rds: Any | None) -> int:
-    events = await poly.fetch_open_events(limit=100)
+    events = await poly.fetch_open_events(limit=60)
     now = datetime.now(timezone.utc)
     market_count = 0
 

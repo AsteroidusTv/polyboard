@@ -18,7 +18,7 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://127.0.0.1:4320,http://localhost:5173,http://127.0.0.1:5173"
     api_timeout_seconds: float = 12.0
-    max_response_bytes: int = 8_000_000
+    max_response_bytes: int = 25_000_000
     indexer_interval_seconds: int = 30
 
     gamma_base_url: str = "https://gamma-api.polymarket.com"

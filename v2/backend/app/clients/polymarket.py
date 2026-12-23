@@ -1,4 +1,5 @@
 """Async Polymarket Gamma, CLOB, and Data API client."""
+import asyncio
 import json
 import re
 from typing import Any
@@ -164,11 +165,12 @@ class PolymarketClient:
         self.history_cache = SingleFlightCache(max_size=256, default_ttl=30.0)
         self.data_cache = SingleFlightCache(max_size=128, default_ttl=15.0)
 
-    async def fetch_open_events(self, limit: int = 80, offset: int = 0) -> list[dict[str, Any]]:
+    async def fetch_open_events(self, limit: int = 60, offset: int = 0) -> list[dict[str, Any]]:
         capped_limit = max(1, min(100, limit))
+        page_size = 20
         key = ("open_events", capped_limit, offset)
 
-        async def load() -> list[dict[str, Any]]:
+        async def load_page(page_offset: int, page_limit: int) -> list[dict[str, Any]]:
             data = await self.http.get_json(
                 f"{self.settings.gamma_base_url}/events",
                 params={
@@ -176,11 +178,41 @@ class PolymarketClient:
                     "closed": "false",
                     "order": "volume24hr",
                     "ascending": "false",
-                    "limit": capped_limit,
-                    "offset": offset,
+                    "limit": page_limit,
+                    "offset": page_offset,
                 },
             )
             return data if isinstance(data, list) else []
+
+        async def load() -> list[dict[str, Any]]:
+            tasks = []
+            cursor = offset
+            remaining = capped_limit
+            while remaining > 0:
+                batch = min(page_size, remaining)
+                tasks.append(load_page(cursor, batch))
+                cursor += batch
+                remaining -= batch
+            results = await asyncio.gather(*tasks, return_exceptions=True)
+            events: list[dict[str, Any]] = []
+            seen: set[str] = set()
+            errors: list[Exception] = []
+            for res in results:
+                if isinstance(res, Exception):
+                    errors.append(res)
+                    continue
+                for ev in res:
+                    if not isinstance(ev, dict):
+                        continue
+                    slug = ev.get("slug") or ""
+                    if slug and slug in seen:
+                        continue
+                    if slug:
+                        seen.add(slug)
+                    events.append(ev)
+            if not events and errors:
+                raise errors[0]
+            return events
 
         return await self.gamma_cache.get_or_fetch(key, load, ttl=25.0)
 

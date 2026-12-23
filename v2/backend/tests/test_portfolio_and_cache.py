@@ -210,3 +210,23 @@ async def test_data_api_v2_cursor_pagination_and_price_history():
     rows, truncated = await poly._data_v2_pages("positions", {"user": "0x1", "status": "OPEN"}, max_pages=5)
     assert len(rows) == 2 and truncated is False
 
+
+@pytest.mark.asyncio
+async def test_fetch_open_events_chunks_and_deduplicates():
+    calls = []
+
+    class FakeHttp:
+        async def get_json(self, url, params=None, headers=None):
+            p = dict(params or {})
+            calls.append((p["limit"], p["offset"]))
+            if p["offset"] == 0:
+                return [{"slug": "ev-a"}, {"slug": "ev-b"}]
+            if p["offset"] == 20:
+                return [{"slug": "ev-b"}, {"slug": "ev-c"}]
+            return [{"slug": "ev-d"}]
+
+    poly = PolymarketClient(FakeHttp(), Settings())
+    events = await poly.fetch_open_events(limit=50)
+    assert sorted(calls) == [(10, 40), (20, 0), (20, 20)]
+    assert [e["slug"] for e in events] == ["ev-a", "ev-b", "ev-c", "ev-d"]
+
